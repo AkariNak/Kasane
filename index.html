@@ -1884,13 +1884,22 @@
       const entries = await navigator.clipboard.read();
       const blobs = [];
       for(const entry of entries){
-        const type = entry.types.find(t => t.startsWith("image/"));
-        if(type){ blobs.push(await entry.getType(type)); }
+        // prefer a web-friendly image type; iOS may list heic it will not hand over
+        const type = entry.types.find(t => t === "image/png" || t === "image/jpeg")
+                  || entry.types.find(t => t.startsWith("image/"));
+        if(type){
+          try{ blobs.push(await entry.getType(type)); }catch(e){ /* unsupported type */ }
+        }
       }
-      if(blobs.length) intake(blobs.map(namePaste));
-      else flash("No image on the clipboard. Copy one first, then tap Paste.");
+      if(blobs.length){ intake(blobs.map(namePaste)); return; }
+      const had = entries.some(e => e.types.some(t => t.startsWith("image/")));
+      flash(had
+        ? "That image is in a format Safari will not paste. Save it to Photos, then use Add files."
+        : "No image on the clipboard. Copy one first, then tap Paste.", 6000);
     }catch(err){
-      flash("Could not reach the clipboard. Your browser may need permission, or try Add files.");
+      flash(err && err.name === "NotAllowedError"
+        ? "Safari blocked the paste. Tap Paste again and choose Allow Paste, or use Add files."
+        : "Could not read the clipboard on this device. Use Add files instead.", 6000);
     }
   }
   $("#paste").addEventListener("click", pasteFromClipboard);

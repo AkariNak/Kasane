@@ -849,6 +849,7 @@
     const files = Array.from(fileList);
     if(!files.length) return;
     let n = 0, failed = 0, quota = false;
+    const added = [];
     busy.classList.add("on");
 
     try{
@@ -900,6 +901,7 @@
           rec.unsaved = true;
         }
         items.push(rec);
+        added.push(rec);
         render();
         await new Promise(r => setTimeout(r, 0));
       }
@@ -907,8 +909,21 @@
       busy.classList.remove("on");
     }
 
+    // Make sure what was just added is actually on screen. If the active color,
+    // folder or collection view would hide any of it, drop back to All layers
+    // so new photos are never "missing" behind a filter.
+    if(added.length){
+      const hidden = added.some(it => !matches(it));
+      if(hidden){
+        famFilter = null; folderFilter = null; setFilter = null;
+        $("#sort").value = "added";
+        render();
+      }
+    }
+
     if(quota) flash("Out of browser storage. New files show up now but will not survive a reload. Remove some to free room.", 9000);
     else if(failed) flash(failed + (failed === 1 ? " file could not be read." : " files could not be read."), 5000);
+    else if(added.length) flash("Added " + added.length + (added.length === 1 ? " file." : " files."), 2500);
   }
 
   function flash(msg, ms){

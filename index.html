@@ -1919,7 +1919,8 @@
   }
   $("#paste").addEventListener("click", pasteFromClipboard);
   $("#filein").onchange = e => {
-    const picked = e.target.files;
+    // Copy the list out first: clearing value empties the live FileList.
+    const picked = Array.from(e.target.files || []);
     e.target.value = "";
     intake(picked);
   };
